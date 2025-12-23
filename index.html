@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordFall - Typing Trainer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0a192f;
+            color: #e6f1ff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: rgba(10, 25, 47, 0.9);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #64ffda;
+            z-index: 10;
+        }
+
+        h1 {
+            color: #64ffda;
+            font-size: 2.2rem;
+            text-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        button {
+            background-color: #112240;
+            color: #e6f1ff;
+            border: 1px solid #64ffda;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: #64ffda;
+            color: #0a192f;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: flex;
+            gap: 25px;
+            font-size: 1.1rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #64ffda;
+        }
+
+        .game-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://i.pinimg.com/736x/25/be/f7/25bef7cbbe271032f0d29c12a364dcab.jpg');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.8;
+            z-index: 1;
+        }
+
+        .words-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+        }
+
+        .falling-word {
+            position: absolute;
+            top: -100px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #5D4037;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            padding: 15px 25px;
+            text-align: center;
+            white-space: nowrap;
+            transition: transform 0.1s;
+            border-radius: 15px;
+            background: linear-gradient(145deg, #f5deb3, #d2b48c);
+            border: 3px solid #8D6E63;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3), 
+                        inset 2px 2px 4px rgba(255, 255, 255, 0.4),
+                        inset -2px -2px 4px rgba(0, 0, 0, 0.2);
+            min-width: 180px;
+            height: 85px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Georgia', serif;
+            letter-spacing: 1.5px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" opacity="0.1"><pattern id="breadPattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="8" height="8" fill="%238B4513"/><rect x="12" y="0" width="8" height="8" fill="%238B4513"/><rect x="0" y="12" width="8" height="8" fill="%238B4513"/><rect x="12" y="12" width="8" height="8" fill="%238B4513"/></pattern><rect width="100%" height="100%" fill="url(%23breadPattern)"/></svg>');
+        }
+
+        .missing-letter {
+            color: #ff6489;
+            border-bottom: 3px dashed #ff6489;
+            padding: 0 3px;
+            margin: 0 1px;
+            font-weight: 900;
+        }
+
+        .input-area {
+            background-color: rgba(10, 25, 47, 0.9);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            z-index: 5;
+            border-top: 2px solid #64ffda;
+        }
+
+        .input-label {
+            font-size: 1.2rem;
+            color: #64ffda;
+        }
+
+        #word-input {
+            width: 400px;
+            padding: 12px 20px;
+            font-size: 1.3rem;
+            background-color: #112240;
+            border: 2px solid #64ffda;
+            border-radius: 8px;
+            color: #e6f1ff;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #word-input:focus {
+            border-color: #ff6489;
+            box-shadow: 0 0 10px rgba(255, 100, 137, 0.5);
+        }
+
+        .current-hint {
+            font-size: 1.1rem;
+            color: #64ffda;
+            min-height: 25px;
+            text-align: center;
+            padding: 5px 15px;
+            background-color: rgba(17, 34, 64, 0.7);
+            border-radius: 6px;
+            margin-top: 5px;
+        }
+
+        .celebration {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+            opacity: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .emoji {
+            font-size: 3rem;
+            position: absolute;
+            animation: floatUp 2s forwards;
+        }
+
+        .word-list-editor {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #112240;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #64ffda;
+            z-index: 100;
+            width: 90%;
+            max-width: 600px;
+            display: none;
+        }
+
+        .word-list-editor h3 {
+            color: #64ffda;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        #custom-word-list {
+            width: 100%;
+            height: 200px;
+            background-color: #0a192f;
+            color: #e6f1ff;
+            border: 1px solid #64ffda;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1rem;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .close-editor {
+            background-color: #ff6489;
+            color: white;
+            border: none;
+        }
+
+        .close-editor:hover {
+            background-color: #ff4769;
+        }
+
+        .language-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .language-selector select {
+            background-color: #112240;
+            color: #e6f1ff;
+            border: 1px solid #64ffda;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .instructions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(10, 25, 47, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #64ffda;
+            max-width: 300px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .instructions h3 {
+            color: #64ffda;
+            margin-bottom: 10px;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(10, 25, 47, 0.95);
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #ff6489;
+            z-index: 100;
+            text-align: center;
+            display: none;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .game-over h2 {
+            color: #ff6489;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .game-over button {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            padding: 10px 25px;
+        }
+
+        .accuracy-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #112240;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .accuracy-fill {
+            height: 100%;
+            background-color: #64ffda;
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .timer-display {
+            color: #ff6489;
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 15px;
+                padding: 10px;
+            }
+            
+            .stats {
+                gap: 15px;
+                font-size: 0.9rem;
+            }
+            
+            #word-input {
+                width: 90%;
+            }
+            
+            .falling-word {
+                font-size: 22px;
+                min-width: 150px;
+                height: 70px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>WordFall</h1>
+            <div class="controls">
+                <div class="language-selector">
+                    <span>Language:</span>
+                    <select id="language-select">
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <button id="start-btn">Start Game</button>
+                <button id="pause-btn">Pause</button>
+                <button id="word-list-btn">Edit Word List</button>
+                <button id="reset-btn">Reset</button>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">Score</div>
+                    <div id="score" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Level</div>
+                    <div id="level" class="stat-value">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Time</div>
+                    <div id="timer" class="stat-value timer-display">60s</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Accuracy</div>
+                    <div id="accuracy" class="stat-value">100%</div>
+                    <div class="accuracy-bar">
+                        <div id="accuracy-fill" class="accuracy-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="game-area">
+            <div class="background"></div>
+            
+            <div id="celebration" class="celebration"></div>
+            
+            <div id="words-container" class="words-container">
+                <!-- Falling words will appear here -->
+            </div>
+            
+            <div class="input-area">
+                <div class="input-label">Type the complete word (fill missing letters):</div>
+                <input type="text" id="word-input" placeholder="Type the full word..." autocomplete="off">
+                <div id="current-hint" class="current-hint">Example: f_x → type "fix"</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>How to Play:</h3>
+            <p>Type the COMPLETE word shown with missing letters.</p>
+            <p>Example: "f_x" → type "fix"</p>
+            <p>Game lasts 60 seconds. Score as many points as you can!</p>
+            <p>Words reappear if not typed in time.</p>
+        </div>
+    </div>
+
+    <!-- Word List Editor -->
+    <div id="word-list-editor" class="word-list-editor">
+        <h3>Edit Word List</h3>
+        <p>Enter words separated by commas or new lines:</p>
+        <textarea id="custom-word-list">act, climb, cook, dive, fix, fly, jump, read, ride, run</textarea>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button id="save-words-btn">Save Words</button>
+            <button id="reset-words-btn">Reset to Default</button>
+            <button class="close-editor" id="close-editor-btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over" class="game-over">
+        <h2>Time's Up!</h2>
+        <p>Your final score: <span id="final-score">0</span></p>
+        <p>Words completed: <span id="final-typed">0</span></p>
+        <p>Accuracy: <span id="final-accuracy">100%</span></p>
+        <button id="play-again-btn">Play Again</button>
+    </div>
+
+    <script>
+        // Game variables
+        let score = 0;
+        let level = 1;
+        let correctWords = 0;
+        let totalAttempts = 0;
+        let accuracy = 100;
+        let gameActive = false;
+        let gamePaused = false;
+        let gameTime = 60; // ВОЗВРАТ: 60 секунд игры
+        let fallingWords = [];
+        let wordSpeed = 0.7;
+        let wordFrequency = 2200;
+        let gameInterval;
+        let wordInterval;
+        let timerInterval;
+        let wordList = ['act', 'climb', 'cook', 'dive', 'fix', 'fly', 'jump', 'read', 'ride', 'run'];
+        
+        // Для пропусков в словах
+        let missingWordsMap = new Map();
+
+        // DOM elements
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const accuracyElement = document.getElementById('accuracy');
+        const accuracyFillElement = document.getElementById('accuracy-fill');
+        const timerElement = document.getElementById('timer');
+        const wordInput = document.getElementById('word-input');
+        const wordsContainer = document.getElementById('words-container');
+        const currentHintElement = document.getElementById('current-hint');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const wordListBtn = document.getElementById('word-list-btn');
+        const wordListEditor = document.getElementById('word-list-editor');
+        const customWordListTextarea = document.getElementById('custom-word-list');
+        const saveWordsBtn = document.getElementById('save-words-btn');
+        const resetWordsBtn = document.getElementById('reset-words-btn');
+        const closeEditorBtn = document.getElementById('close-editor-btn');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+        const finalTypedElement = document.getElementById('final-typed');
+        const finalAccuracyElement = document.getElementById('final-accuracy');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const celebrationElement = document.getElementById('celebration');
+
+        // Initialize the game
+        function initGame() {
+            score = 0;
+            level = 1;
+            correctWords = 0;
+            totalAttempts = 0;
+            accuracy = 100;
+            gameTime = 60; // ВОЗВРАТ: 60 секунд
+            wordSpeed = 0.7;
+            wordFrequency = 2200;
+            
+            updateStats();
+            clearFallingWords();
+            missingWordsMap.clear();
+            
+            // Load words from localStorage or use default
+            const savedWords = localStorage.getItem('wordfall-wordlist');
+            if (savedWords) {
+                wordList = savedWords.split(',').map(word => word.trim()).filter(word => word.length > 0);
+            }
+            
+            gameActive = false;
+            gamePaused = false;
+            startBtn.textContent = 'Start Game';
+            pauseBtn.disabled = true;
+            wordInput.value = '';
+            wordInput.disabled = false;
+            wordInput.focus();
+            currentHintElement.textContent = 'Example: f_x → type "fix"';
+            
+            // Update timer display
+            timerElement.textContent = `${gameTime}s`;
+            timerElement.style.color = '#ff6489';
+            timerElement.style.animation = '';
+            
+            // Hide game over screen
+            gameOverScreen.style.display = 'none';
+        }
+
+        // Start the game
+        function startGame() {
+            if (gameActive) return;
+            
+            gameActive = true;
+            gamePaused = false;
+            startBtn.textContent = 'Restart';
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.disabled = false;
+            wordInput.focus();
+            
+            // Start generating falling words
+            wordInterval = setInterval(generateFallingWord, wordFrequency);
+            
+            // Start game loop
+            gameInterval = setInterval(gameLoop, 30);
+            
+            // Start countdown timer
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        // Update game timer
+        function updateTimer() {
+            if (!gameActive || gamePaused) return;
+            
+            gameTime--;
+            timerElement.textContent = `${gameTime}s`;
+            
+            // Меняем цвет таймера при малом времени
+            if (gameTime <= 10) {
+                timerElement.style.color = '#ff4769';
+                timerElement.style.animation = 'pulse 0.5s infinite alternate';
+            } else if (gameTime <= 30) {
+                timerElement.style.color = '#ff9a5a';
+            } else {
+                timerElement.style.color = '#ff6489';
+                timerElement.style.animation = '';
+            }
+            
+            if (gameTime <= 0) {
+                endGame();
+            }
+        }
+
+        // Pause/resume the game
+        function togglePause() {
+            if (!gameActive) return;
+            
+            gamePaused = !gamePaused;
+            
+            if (gamePaused) {
+                pauseBtn.textContent = 'Resume';
+                clearInterval(wordInterval);
+                clearInterval(timerInterval);
+                wordInput.disabled = true;
+            } else {
+                pauseBtn.textContent = 'Pause';
+                wordInterval = setInterval(generateFallingWord, wordFrequency);
+                timerInterval = setInterval(updateTimer, 1000);
+                wordInput.disabled = false;
+                wordInput.focus();
+            }
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameActive || gamePaused) return;
+            
+            // Move all falling words
+            fallingWords.forEach(word => {
+                const wordElement = document.getElementById(`word-${word.id}`);
+                if (wordElement) {
+                    // Update position
+                    word.top += wordSpeed;
+                    wordElement.style.top = `${word.top}px`;
+                    
+                    // Check if word reached bottom - RESET IT instead of removing
+                    if (word.top > window.innerHeight - 150) {
+                        // Reset word to top with new random position
+                        word.top = -100;
+                        wordElement.style.top = `${word.top}px`;
+                        
+                        // New random horizontal position
+                        const left = Math.random() * (window.innerWidth - 180);
+                        wordElement.style.left = `${left}px`;
+                        word.left = left;
+                        
+                        // Regenerate word with possibly different missing letters
+                        updateWordDisplay(word.id, word.fullWord);
+                    }
+                }
+            });
+            
+            // Update difficulty based on time
+            updateDifficulty();
+        }
+
+        // Generate a word with missing letters
+        function createMissingWord(word) {
+            if (word.length <= 2) return word;
+            
+            let missingCount = 1;
+            if (word.length >= 5) missingCount = 2;
+            if (word.length >= 7) missingCount = 3;
+            
+            let indices = [];
+            for (let i = 1; i < word.length - 1 && indices.length < missingCount; i++) {
+                if (Math.random() < 0.5 || indices.length === 0) {
+                    indices.push(i);
+                }
+            }
+            
+            if (indices.length === 0 && word.length > 2) {
+                indices.push(Math.floor(Math.random() * (word.length - 2)) + 1);
+            }
+            
+            let displayWord = '';
+            for (let i = 0; i < word.length; i++) {
+                if (indices.includes(i)) {
+                    displayWord += `<span class="missing-letter">_</span>`;
+                } else {
+                    displayWord += word[i];
+                }
+            }
+            
+            return displayWord;
+        }
+
+        // Generate a random falling word with missing letters
+        function generateFallingWord() {
+            if (!gameActive || gamePaused) return;
+            if (fallingWords.length >= 8) return;
+            
+            const fullWord = wordList[Math.floor(Math.random() * wordList.length)];
+            const id = Date.now() + Math.random();
+            
+            const displayWord = createMissingWord(fullWord);
+            
+            // Create word element
+            const wordElement = document.createElement('div');
+            wordElement.className = 'falling-word';
+            wordElement.id = `word-${id}`;
+            wordElement.innerHTML = displayWord;
+            
+            // Random horizontal position
+            const left = Math.random() * (window.innerWidth - 180);
+            wordElement.style.left = `${left}px`;
+            
+            // Add to container
+            wordsContainer.appendChild(wordElement);
+            
+            // Store mapping between displayed word and full word
+            missingWordsMap.set(id, fullWord);
+            
+            // Add to falling words array
+            fallingWords.push({
+                id,
+                fullWord,
+                displayWord,
+                top: -100,
+                element: wordElement,
+                left: left
+            });
+        }
+
+        // Update word display (when resetting to top)
+        function updateWordDisplay(id, fullWord) {
+            const displayWord = createMissingWord(fullWord);
+            const wordElement = document.getElementById(`word-${id}`);
+            
+            if (wordElement) {
+                wordElement.innerHTML = displayWord;
+                missingWordsMap.set(id, fullWord);
+            }
+        }
+
+        // Check typed word
+        function checkWord() {
+            const typedWord = wordInput.value.trim().toLowerCase();
+            
+            if (typedWord === '') return;
+            
+            // Find ANY matching falling word by checking against full words
+            let wordFound = false;
+            let foundIndex = -1;
+            
+            for (let i = 0; i < fallingWords.length; i++) {
+                const fullWord = missingWordsMap.get(fallingWords[i].id);
+                
+                if (fullWord === typedWord) {
+                    wordFound = true;
+                    foundIndex = i;
+                    break;
+                }
+            }
+            
+            if (wordFound) {
+                const wordId = fallingWords[foundIndex].id;
+                const wordElement = document.getElementById(`word-${wordId}`);
+                const fullWord = missingWordsMap.get(wordId);
+                
+                // Calculate points based on word length and difficulty
+                const wordLength = fullWord.length;
+                const points = wordLength * 12 * level;
+                
+                // Add score
+                score += points;
+                correctWords++;
+                totalAttempts++;
+                
+                // Show hint with correct word
+                currentHintElement.innerHTML = `<span style="color:#64ffda">Correct!</span> ${fullWord} → +${points} points`;
+                
+                // Remove the word element
+                if (wordElement && wordElement.parentNode) {
+                    wordElement.parentNode.removeChild(wordElement);
+                }
+                
+                // Remove from arrays and maps
+                fallingWords.splice(foundIndex, 1);
+                missingWordsMap.delete(wordId);
+                
+                // Play correct sound
+                playCorrectSound();
+                
+                // Show celebration
+                showCelebration();
+                
+            } else {
+                // Play wrong sound
+                playWrongSound();
+                totalAttempts++;
+                
+                // Show hint about error
+                currentHintElement.innerHTML = `<span style="color:#ff6489">Not found:</span> "${typedWord}"`;
+            }
+            
+            // Update accuracy
+            accuracy = totalAttempts > 0 ? Math.round((correctWords / totalAttempts) * 100) : 100;
+            
+            // Clear input
+            wordInput.value = '';
+            
+            // Update stats
+            updateStats();
+        }
+
+        // Clear all falling words
+        function clearFallingWords() {
+            // Remove all word elements
+            while (wordsContainer.firstChild) {
+                wordsContainer.removeChild(wordsContainer.firstChild);
+            }
+            fallingWords = [];
+        }
+
+        // Update game stats display
+        function updateStats() {
+            scoreElement.textContent = score;
+            levelElement.textContent = level;
+            accuracyElement.textContent = `${accuracy}%`;
+            accuracyFillElement.style.width = `${accuracy}%`;
+        }
+
+        // Update game difficulty - теперь на основе времени (60 секунд)
+        function updateDifficulty() {
+            // Уровень увеличивается каждые 10 секунд игры (вместо 5)
+            const timeElapsed = 60 - gameTime;
+            const newLevel = Math.floor(timeElapsed / 10) + 1;
+            
+            if (newLevel > level) {
+                level = newLevel;
+                
+                // Очень медленное увеличение сложности для 60 секунд
+                wordSpeed = Math.min(1.2, 0.7 + (level * 0.06));
+                wordFrequency = Math.max(1200, 2200 - (level * 40));
+                
+                // Обновляем подсказку
+                currentHintElement.innerHTML = `Level ${level}! Speed increasing slowly...`;
+                setTimeout(() => {
+                    if (gameActive) {
+                        currentHintElement.textContent = 'Example: f_x → type "fix"';
+                    }
+                }, 2000);
+                
+                // Restart word interval with new frequency
+                if (gameActive && !gamePaused) {
+                    clearInterval(wordInterval);
+                    wordInterval = setInterval(generateFallingWord, wordFrequency);
+                }
+                
+                updateStats();
+            }
+        }
+
+        // End the game
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameInterval);
+            clearInterval(wordInterval);
+            clearInterval(timerInterval);
+            
+            // Disable input
+            wordInput.disabled = true;
+            
+            // Show game over screen
+            finalScoreElement.textContent = score;
+            finalTypedElement.textContent = correctWords;
+            finalAccuracyElement.textContent = `${accuracy}%`;
+            gameOverScreen.style.display = 'block';
+        }
+
+        // Show celebration animation
+        function showCelebration() {
+            const emojis = ['🎉', '👍', '✨', '🥳', '🌟', '✅', '🏆'];
+            
+            // Create emojis based on score
+            const emojiCount = Math.min(5 + Math.floor(score / 100), 15);
+            
+            for (let i = 0; i < emojiCount; i++) {
+                const emoji = document.createElement('div');
+                emoji.className = 'emoji';
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                emoji.style.left = `${Math.random() * 90}%`;
+                emoji.style.top = `${Math.random() * 90}%`;
+                emoji.style.animationDelay = `${i * 0.1}s`;
+                
+                celebrationElement.appendChild(emoji);
+                
+                // Remove emoji after animation
+                setTimeout(() => {
+                    if (emoji.parentNode) {
+                        emoji.parentNode.removeChild(emoji);
+                    }
+                }, 2000);
+            }
+        }
+
+        // Play correct sound effect
+        function playCorrectSound() {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Main tone
+                const oscillator1 = context.createOscillator();
+                const gainNode1 = context.createGain();
+                
+                oscillator1.connect(gainNode1);
+                gainNode1.connect(context.destination);
+                
+                oscillator1.frequency.value = 600 + (score / 10);
+                oscillator1.type = 'sine';
+                
+                gainNode1.gain.setValueAtTime(0.2, context.currentTime);
+                gainNode1.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.3);
+                
+                oscillator1.start(context.currentTime);
+                oscillator1.stop(context.currentTime + 0.3);
+                
+            } catch (e) {
+                console.log("Audio context not supported");
+            }
+        }
+
+        // Play wrong sound effect
+        function playWrongSound() {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.frequency.setValueAtTime(200, context.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(150, context.currentTime + 0.4);
+                oscillator.type = 'sawtooth';
+                
+                gainNode.gain.setValueAtTime(0.1, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.4);
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.4);
+            } catch (e) {
+                console.log("Audio context not supported");
+            }
+        }
+
+        // Open word list editor
+        function openWordListEditor() {
+            // Populate textarea with current word list
+            customWordListTextarea.value = wordList.join(', ');
+            wordListEditor.style.display = 'block';
+        }
+
+        // Save custom word list
+        function saveCustomWordList() {
+            const text = customWordListTextarea.value;
+            const words = text.split(/[,\n]/).map(word => word.trim().toLowerCase()).filter(word => word.length > 0);
+            
+            if (words.length > 0) {
+                wordList = words;
+                localStorage.setItem('wordfall-wordlist', words.join(','));
+                alert(`Word list updated with ${words.length} words.`);
+            } else {
+                alert('Please enter at least one word.');
+            }
+        }
+
+        // Reset to default word list
+        function resetToDefaultWordList() {
+            wordList = ['act', 'climb', 'cook', 'dive', 'fix', 'fly', 'jump', 'read', 'ride', 'run'];
+            customWordListTextarea.value = wordList.join(', ');
+            localStorage.removeItem('wordfall-wordlist');
+            alert('Word list reset to default.');
+        }
+
+        // Close word list editor
+        function closeWordListEditor() {
+            wordListEditor.style.display = 'none';
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', () => {
+            if (gameActive) {
+                clearInterval(gameInterval);
+                clearInterval(wordInterval);
+                clearInterval(timerInterval);
+            }
+            initGame();
+            startGame();
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+        
+        resetBtn.addEventListener('click', () => {
+            clearInterval(gameInterval);
+            clearInterval(wordInterval);
+            clearInterval(timerInterval);
+            initGame();
+        });
+
+        wordListBtn.addEventListener('click', openWordListEditor);
+        
+        saveWordsBtn.addEventListener('click', saveCustomWordList);
+        
+        resetWordsBtn.addEventListener('click', resetToDefaultWordList);
+        
+        closeEditorBtn.addEventListener('click', closeWordListEditor);
+        
+        playAgainBtn.addEventListener('click', () => {
+            initGame();
+            startGame();
+        });
+
+        // Word input handling
+        wordInput.addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                checkWord();
+            }
+        });
+        
+        // Also allow checking by pressing space
+        wordInput.addEventListener('keydown', function(e) {
+            if (e.key === ' ' && this.value.trim() !== '') {
+                e.preventDefault();
+                checkWord();
+            }
+        });
+        
+        // Close word list editor when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target === wordListEditor) {
+                closeWordListEditor();
+            }
+        });
+
+        // Initialize the game on load
+        window.addEventListener('load', initGame);
+
+        // Focus on input when clicking anywhere
+        document.addEventListener('click', () => {
+            if (gameActive && !gamePaused) {
+                wordInput.focus();
+            }
+        });
+
+        // Handle keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Space to pause/resume
+            if (e.code === 'Space' && gameActive && e.target !== wordInput) {
+                e.preventDefault();
+                togglePause();
+            }
+            
+            // Enter to restart when game over
+            if (e.code === 'Enter' && !gameActive && gameOverScreen.style.display === 'block') {
+                initGame();
+                startGame();
+            }
+            
+            // Escape to close word list editor
+            if (e.code === 'Escape' && wordListEditor.style.display === 'block') {
+                closeWordListEditor();
+            }
+        });
+        
+        // Add CSS animation for timer pulse
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                from { opacity: 1; transform: scale(1); }
+                to { opacity: 0.7; transform: scale(1.1); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
